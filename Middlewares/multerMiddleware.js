@@ -1,21 +1,12 @@
-const multer = require('multer')
-const path = require('path')
 
-const storage = multer.diskStorage({
-    destination: (req, file, callback) => {
-        callback(null, path.join(__dirname, '../uploads'))
-    },
-    filename: (req, file, callback) => {
-        const uniqueName = Date.now() + '-' + file.originalname.replace(/\s+/g, '-')
-        callback(null, uniqueName)
-    }
-})
+const multer = require('multer')
+
+const storage = multer.memoryStorage()
 
 const fileFilter = (req, file, callback) => {
     if (file.mimetype.startsWith('image/')) {
         callback(null, true)
-    }
-    else {
+    } else {
         callback(new Error('Only image files are allowed'), false)
     }
 }

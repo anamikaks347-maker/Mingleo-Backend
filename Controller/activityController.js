@@ -1,6 +1,23 @@
 
 const activities = require('../Models/activityModel')
 const users = require('../Models/userModel')
+const cloudinary = require('../Config/cloudinary')
+
+// Upload image to Cloudinary
+const uploadToCloudinary = (file) => {
+    return new Promise((resolve, reject) => {
+        cloudinary.uploader.upload_stream(
+            { folder: 'mingleo/activities' },
+            (error, result) => {
+                if (error) {
+                    reject(error)
+                } else {
+                    resolve(result.secure_url)
+                }
+            }
+        ).end(file.buffer)
+    })
+}
 
 // Create Activity
 exports.createActivity = async (req, res) => {
@@ -16,17 +33,13 @@ exports.createActivity = async (req, res) => {
         }
 
         const {
-            title,
-            description,
-            category,
-            skillLevel,
-            location,
-            district,
-            date,
-            time,
-            price,
-            capacity
+            title, description, category, skillLevel,
+            location, district, date, time, price, capacity
         } = req.body
+
+        const image = req.file
+            ? await uploadToCloudinary(req.file)
+            : ''
 
         const newActivity = new activities({
             title,
@@ -39,7 +52,7 @@ exports.createActivity = async (req, res) => {
             time,
             price,
             capacity,
-            image: req.file ? `/uploads/${req.file.filename}` : '',
+            image,
             organizerId: organizer._id
         })
 
@@ -55,19 +68,15 @@ exports.createActivity = async (req, res) => {
     }
 }
 
-
 // Get All Activities
 exports.getAllActivities = async (req, res) => {
     try {
         const allActivities = await activities.find()
-
         res.status(200).json(allActivities)
-
     } catch (error) {
         res.status(500).json(error.message)
     }
 }
-
 
 // Get Organizer Activities
 exports.getOrganizerActivities = async (req, res) => {
@@ -76,6 +85,10 @@ exports.getOrganizerActivities = async (req, res) => {
             email: req.payload.userMail,
             role: 'organizer'
         })
+
+        if (!organizer) {
+            return res.status(404).json("Organizer Not Found")
+        }
 
         const allActivities = await activities.find({
             organizerId: organizer._id
@@ -87,7 +100,6 @@ exports.getOrganizerActivities = async (req, res) => {
         res.status(500).json(error.message)
     }
 }
-
 
 // Get Single Activity
 exports.getSingleActivity = async (req, res) => {
@@ -108,7 +120,6 @@ exports.getSingleActivity = async (req, res) => {
     }
 }
 
-
 // Update Activity
 exports.updateActivity = async (req, res) => {
     try {
@@ -128,9 +139,8 @@ exports.updateActivity = async (req, res) => {
             organizerId: organizer._id
         }
 
-        // Update image only when a new image is uploaded
         if (req.file) {
-            updateData.image = `/uploads/${req.file.filename}`
+            updateData.image = await uploadToCloudinary(req.file)
         }
 
         const updatedActivity = await activities.findOneAndUpdate(
@@ -141,9 +151,7 @@ exports.updateActivity = async (req, res) => {
                     { organizerId: null }
                 ]
             },
-            {
-                $set: updateData
-            },
+            { $set: updateData },
             { new: true, runValidators: true }
         )
 
@@ -160,7 +168,6 @@ exports.updateActivity = async (req, res) => {
         res.status(500).json(error.message)
     }
 }
-
 
 // Delete Activity
 exports.deleteActivity = async (req, res) => {
@@ -191,7 +198,6 @@ exports.deleteActivity = async (req, res) => {
         res.status(500).json(error.message)
     }
 }
-
 
 // Admin Delete Activity
 exports.adminDeleteActivity = async (req, res) => {
