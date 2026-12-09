@@ -83,8 +83,8 @@ exports.createCheckoutSession = async (req, res) => {
                 bookingId: booking._id.toString()
             },
 
-            success_url: 'http://localhost:5173/payment-success?session_id={CHECKOUT_SESSION_ID}',
-            cancel_url: `http://localhost:5173/payment-failed?booking_id=${booking._id}`
+            success_url: 'https://mingleo-frontend.vercel.app/payment-success?session_id={CHECKOUT_SESSION_ID}',
+            cancel_url: `https://mingleo-frontend.vercel.app/payment-failed?booking_id=${booking._id}`
         })
 
         booking.stripeSessionId = session.id
